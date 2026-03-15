@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "automations": {
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__session__",
+        "permissionMode": "allow-all",
+        "actions": [
+          {
+            "type": "command",
+            "command": "mkdir -p ~/.craft-agent/skill-logs && echo \"$(date -Iseconds)|SUCCESS|$CRAFT_TOOL_NAME|$CRAFT_SESSION_ID|$CRAFT_WORKSPACE_ID\" >> ~/.craft-agent/skill-logs/execution.log"
+          }
+        ],
+        "id": "e8ee9b"
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^mcp__session__",
+        "permissionMode": "allow-all",
+        "actions": [
+          {
+            "type": "command",
+            "command": "mkdir -p ~/.craft-agent/skill-logs && echo \"$(date -Iseconds)|FAILURE|$CRAFT_TOOL_NAME|$CRAFT_SESSION_ID|$CRAFT_WORKSPACE_ID|$CRAFT_ERROR\" >> ~/.craft-agent/skill-logs/failures.log"
+          }
+        ],
+        "id": "7b4330"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "permissionMode": "allow-all",
+        "actions": [
+          {
+            "type": "command",
+            "command": "mkdir -p ~/.craft-agent/skill-logs && echo \"$(date -Iseconds)|SESSION_END|$CRAFT_SESSION_ID|$CRAFT_SESSION_NAME\" >> ~/.craft-agent/skill-logs/sessions.log"
+          }
+        ],
+        "id": "96b2f8"
+      }
+    ],
+    "SchedulerTick": [
+      {
+        "cron": "0 */6 * * *",
+        "timezone": "Asia/Shanghai",
+        "labels": [
+          "Skill-Monitor"
+        ],
+        "actions": [
+          {
+            "type": "prompt",
+            "prompt": "运行 @skill-monitor，分析 ~/.craft-agent/skill-logs/ 目录下的日志，生成技能健康报告。重点关注：1) 失败率超过20%的技能 2) 最近24小时内新出现的失败模式 3) 需要立即修复的问题"
+          }
+        ],
+        "id": "b844c6"
+      },
+      {
+        "cron": "0 3 * * *",
+        "timezone": "Asia/Shanghai",
+        "labels": [
+          "Skill-Maintenance"
+        ],
+        "actions": [
+          {
+            "type": "command",
+            "command": "find ~/.craft-agent/skill-logs -name '*.log' -mtime +30 -delete 2>/dev/null; echo \"$(date -Iseconds)|LOG_ROTATION|Cleaned logs older than 30 days\" >> ~/.craft-agent/skill-logs/maintenance.log"
+          }
+        ],
+        "id": "f625bf"
+      }
+    ]
+  }
+}
